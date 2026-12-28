@@ -9,6 +9,7 @@
 .benchmarks
 .cache
 .coverage
+.env
 .idea
 .mypy_cache
 .ruff_cache
