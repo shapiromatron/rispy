@@ -252,20 +252,19 @@ Examples:
 
 ```python
 class WokParser(RisParser):
-      """Subclass of Base for reading Wok RIS files."""
+    """Subclass of Base for reading Wok RIS files."""
 
-      START_TAG = "PT"
-      IGNORE = ["FN", "VR", "EF"]
-      PATTERN = r"^[A-Z][A-Z0-9] |^ER\s?|^EF\s?"
-      DEFAULT_MAPPING = WOK_TAG_KEY_MAPPING
-      DEFAULT_LIST_TAGS = WOK_LIST_TYPE_TAGS
+    START_TAG = "PT"
+    IGNORE = ["FN", "VR", "EF"]
+    PATTERN = r"^[A-Z][A-Z0-9] |^ER\s?|^EF\s?"
+    DEFAULT_MAPPING = WOK_TAG_KEY_MAPPING
+    DEFAULT_LIST_TAGS = WOK_LIST_TYPE_TAGS
 
-      def get_content(self, line):
-         return line[2:].strip()
+    def get_content(self, line):
+        return line[2:].strip()
 
-      def is_header(self, line):
-         return True
-
+    def is_header(self, line):
+        return True
 ```
 
 ### Writing
@@ -277,16 +276,15 @@ Examples:
 
 ```python
 class RisWriter(BaseWriter):
-      """Subclass of BaseWriter for writing RIS files."""
+    """Subclass of BaseWriter for writing RIS files."""
 
-      START_TAG = "TY"
-      PATTERN = "{tag}  - {value}"
-      DEFAULT_MAPPING = TAG_KEY_MAPPING
-      DEFAULT_LIST_TAGS = LIST_TYPE_TAGS
+    START_TAG = "TY"
+    PATTERN = "{tag}  - {value}"
+    DEFAULT_MAPPING = TAG_KEY_MAPPING
+    DEFAULT_LIST_TAGS = LIST_TYPE_TAGS
 
-      def set_header(self, count):
-         return "{i}.".format(i=count)
-
+    def set_header(self, count):
+        return "{i}.".format(i=count)
 ```
 
 ## Other functionality
@@ -324,9 +322,7 @@ Then, run these commands:
 
 ```bash
 # setup environment
-uv venv --python=3.13
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-uv pip install -e ".[dev]"
+just install
 
 # list available tasks
 just

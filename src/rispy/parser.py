@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 from pathlib import Path
-from typing import ClassVar, Optional, TextIO, Union
+from typing import ClassVar, TextIO
 
 from .config import (
     DELIMITED_TAG_MAPPING,
@@ -56,13 +56,13 @@ class RisParser:
     def __init__(
         self,
         *,
-        mapping: Optional[dict] = None,
-        list_tags: Optional[list[str]] = None,
-        delimiter_tags_mapping: Optional[dict] = None,
-        ignore: Optional[list[str]] = None,
+        mapping: dict | None = None,
+        list_tags: list[str] | None = None,
+        delimiter_tags_mapping: dict | None = None,
+        ignore: list[str] | None = None,
         skip_unknown_tags: bool = False,
         enforce_list_tags: bool = True,
-        newline: Optional[str] = None,
+        newline: str | None = None,
     ):
         """Initialize the parser function.
 
@@ -110,7 +110,7 @@ class RisParser:
         line_gen = (line for line in text.split(self.newline))
         return self.parse_lines(line_gen)
 
-    def parse_lines(self, lines: Union[TextIO, list[str]]) -> list[dict]:
+    def parse_lines(self, lines: TextIO | list[str]) -> list[dict]:
         """Parse RIS file line by line."""
 
         result = []
@@ -141,7 +141,7 @@ class RisParser:
         except StopIteration:
             return result
 
-    def parse_line(self, line: str) -> Union[tuple[str, str], tuple[None, str]]:
+    def parse_line(self, line: str) -> tuple[str, str] | tuple[None, str]:
         """Parse line of RIS file.
 
         This method parses a line between the start and end tag.
@@ -170,7 +170,7 @@ class RisParser:
             return (None, line.strip())
 
     def _add_single_value(
-        self, record: dict, name: str, value: Union[str, list[str]], is_multi: bool = False
+        self, record: dict, name: str, value: str | list[str], is_multi: bool = False
     ) -> None:
         """Process a single line.
 
@@ -191,7 +191,7 @@ class RisParser:
             else:
                 record[name] = " ".join((value_must_exist_or_is_bug, value))
 
-    def _add_list_value(self, record: dict, name: str, value: Union[str, list[str]]) -> None:
+    def _add_list_value(self, record: dict, name: str, value: str | list[str]) -> None:
         """Process tags with multiple values."""
         value_list = value if isinstance(value, list) else [value]
         try:
@@ -236,7 +236,7 @@ class WokParser(RisParser):
     DEFAULT_LIST_TAGS = WOK_LIST_TYPE_TAGS
     DEFAULT_DELIMITER_MAPPING: ClassVar[dict] = {}
 
-    def parse_line(self, line: str) -> Union[tuple[str, str], tuple[None, str]]:
+    def parse_line(self, line: str) -> tuple[str, str] | tuple[None, str]:
         """Parse line of RIS file.
 
         This method parses a line between the start and end tag.
@@ -261,10 +261,10 @@ class WokParser(RisParser):
 
 
 def load(
-    file: Union[TextIO, Path],
+    file: TextIO | Path,
     *,
-    encoding: Optional[str] = None,
-    newline: Optional[str] = None,
+    encoding: str | None = None,
+    newline: str | None = None,
     implementation: type[RisParser] = RisParser,
     **kw,
 ) -> list[dict]:

@@ -5,29 +5,42 @@ set dotenv-load
 list:
     @just --list --unsorted
 
+# Install packages
+install:
+	uv sync
+
 # Check for formatting issues
 lint:
-	ruff format . --check
-	ruff check .
+	uv run ruff format . --check
+	uv run ruff check .
 
 # Fix formatting issues (where possible)
 format:
-	ruff format .
-	ruff check . --fix --show-fixes
+	uv run ruff format .
+	uv run ruff check . --fix --show-fixes
 
 # Run tests
-test:
-	pytest --benchmark-skip
+test *extra:
+	uv run pytest --benchmark-skip "$@"
 
 # Run benchmark tests
-bench:
-	pytest --benchmark-only
+bench *extra:
+	uv run pytest --benchmark-only "$@"
 
-# Generate test coverage report
-coverage:
-	coverage run -m pytest --benchmark-skip
-	coverage html
+# Generate HTML coverage report
+coverage *extra:
+	uv run pytest --benchmark-skip --cov=rispy --cov-report html "$@"
+	@echo "Coverage HTML report written to ./htmlcov/index.html"
 
-# Build wheel package
+# Generate Markdown coverage report
+coverage-agent *extra:
+	@uv run pytest -q --benchmark-skip --cov=rispy --cov-report= --cov-fail-under=0 "$@" >&2
+	@uv run coverage report --format=markdown --show-missing
+
+[private]
+ci-coverage:
+    uv run pytest --benchmark-skip --cov=rispy --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"
+
+# Build packages
 build:
 	uv build
