@@ -1,3 +1,10 @@
+set positional-arguments
+set dotenv-load
+
+[private]
+list:
+    @just --list --unsorted
+
 # Check for formatting issues
 lint:
 	ruff format . --check
