@@ -231,3 +231,8 @@ def test_none_values():
     ]
     expected = ["1.", "TY  - JOUR", "KW  - a", "KW  - b", "ER  - "]
     assert rispy.dumps(refs).splitlines() == expected
+
+
+def test_end_of_reference_not_written():
+    text = rispy.dumps([{"end_of_reference": "", "title": "Title"}])
+    assert text.splitlines() == ["1.", "TY  - JOUR", "TI  - Title", "ER  - "]

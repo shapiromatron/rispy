@@ -108,7 +108,7 @@ class BaseWriter(ABC):
             yield header
         yield self._format_line(self.START_TAG, self._get_reference_type(ref))
 
-        tags_to_skip = [self.START_TAG, *self.ignore]
+        tags_to_skip = [self.START_TAG, self.END_TAG, *self.ignore]
         if self.skip_unknown_tags:
             tags_to_skip.append(self.UNKNOWN_TAG)
 
