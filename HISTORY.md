@@ -6,6 +6,8 @@
 * Fix missing first record when wrong encoding used to load file (#78; @behrica, @shapiromatron)
 * Fix `KeyError` for blank lines with `WokParser` (@shapiromatron)
 * Fix `KeyError` for unknown tags with `WokParser`, or any mapping without a `UK` tag (@shapiromatron)
+* Fix continuation lines of dropped repeated tags being added to the first value (@shapiromatron)
+* Fix `TypeError` for continuation lines of repeated tags with `enforce_list_tags=False` (@shapiromatron)
 * (dev) Run checks and tests before publishing to PyPI (#86; @shapiromatron)
 * (dev) Update CI and devtools to use uv (#80; @shapiromatron)
 * (dev) Update pytest and ruff tooling versions (#80; @shapiromatron)

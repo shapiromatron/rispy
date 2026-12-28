@@ -536,3 +536,17 @@ def test_unknown_tag_not_in_mapping():
 
     entries = rispy.loads(text, implementation=rispy.WokParser, skip_unknown_tags=True)
     assert entries == [{"publication_type": "J"}]
+
+
+@pytest.mark.parametrize(
+    "enforce_list_tags, expected",
+    [
+        # the second value is dropped, along with its continuation
+        (True, "a"),
+        (False, ["a", "b continued"]),
+    ],
+)
+def test_repeated_tag_continuation(enforce_list_tags, expected):
+    text = "TY  - JOUR\nPB  - a\nPB  - b\ncontinued\nER  - \n"
+    entries = rispy.loads(text, enforce_list_tags=enforce_list_tags)
+    assert entries == [{"type_of_reference": "JOUR", "publisher": expected}]

@@ -119,6 +119,7 @@ class RisParser:
 
         result = []
         last_tag: str | None = None
+        is_added = True  # False if the last tag was dropped, along with its continuations
 
         try:
             record = self._iter_till_start(lines)
@@ -127,8 +128,8 @@ class RisParser:
                 tag, content = self.parse_line(next(lines))
 
                 if tag is None:
-                    # skip blank lines and continuations of ignored tags
-                    if not content or last_tag in self.ignore:
+                    # skip blank lines and continuations of ignored or dropped tags
+                    if not content or last_tag in self.ignore or not is_added:
                         continue
                     if last_tag is None:
                         warnings.warn(f"line `{content}` skipped; no tag to continue", stacklevel=2)
@@ -145,9 +146,10 @@ class RisParser:
 
                     record = self._iter_till_start(lines)
                     last_tag = None
+                    is_added = True
                     continue
 
-                self._add_tag(record, tag, content)
+                is_added = self._add_tag(record, tag, content)
                 last_tag = tag
 
         except StopIteration:
@@ -183,25 +185,32 @@ class RisParser:
 
     def _add_single_value(
         self, record: dict, name: str, value: str | list[str], is_multi: bool = False
-    ) -> None:
+    ) -> bool:
         """Process a single line.
 
         This method is only run on tags where repeated tags are not expected.
         The output for a tag can be a list when a delimiter is specified,
         even if it is not a list tag.
+
+        Returns `False` if the value was dropped because the tag is repeated.
         """
         if not is_multi:
-            if self.enforce_list_tags or name not in record:
-                ignore_this_if_has_one = value
-                record.setdefault(name, ignore_this_if_has_one)
+            if name not in record:
+                record[name] = value
+            elif self.enforce_list_tags:
+                return False
             else:
                 self._add_list_value(record, name, value)
         else:
             value_must_exist_or_is_bug = record[name]
             if isinstance(value, list):
                 record[name].extend(value)
+            elif isinstance(value_must_exist_or_is_bug, list):
+                # a repeated tag was converted to a list; continue its last value
+                record[name][-1] = " ".join((record[name][-1], value))
             else:
                 record[name] = " ".join((value_must_exist_or_is_bug, value))
+        return True
 
     def _add_list_value(self, record: dict, name: str, value: str | list[str]) -> None:
         """Process tags with multiple values."""
@@ -216,18 +225,20 @@ class RisParser:
 
     def _add_tag(
         self, record: dict, tag: str | None, content: str, extend_multiline: bool = False
-    ) -> None:
+    ) -> bool:
+        """Add content to a record; returns `False` if the content was dropped."""
         try:
             name = self.mapping[tag]
         except KeyError:
             if self.skip_unknown_tags:
-                return
+                return False
 
             # handle unknown tag
             name = self.mapping.get(self.UNKNOWN_TAG, self.DEFAULT_UNKNOWN_NAME)
             if name not in record:
                 record[name] = defaultdict(list)
             record[name][tag].append(content)
+            return True
 
         else:
             value: str | list[str] = content
@@ -236,8 +247,8 @@ class RisParser:
 
             if tag in self.list_tags:
                 self._add_list_value(record, name, value)
-            else:
-                self._add_single_value(record, name, value, is_multi=extend_multiline)
+                return True
+            return self._add_single_value(record, name, value, is_multi=extend_multiline)
 
 
 class WokParser(RisParser):
