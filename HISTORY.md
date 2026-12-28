@@ -6,6 +6,12 @@
 * (dev) Update pytest and ruff tooling versions
 * (dev) Use just for dev tasks
 * (dev) Add type checking with ty
+* Fix writing a string in a list field; it is written as one value instead of one per character
+* Fix writing `None`; the field is skipped
+* Fix writing multiline text with lines that look like a tag, such as `ER  - `
+* Fix writing the `end_of_reference` key, which ended the record early
+* Fix writing custom mapping names with uppercase characters
+* Fix subclassing `BaseWriter` without a `DEFAULT_DELIMITER_MAPPING`
 * Add Python 3.14 support
 * Add Python 3.15 support
 * Remove Python 3.10 support (reached end of life)

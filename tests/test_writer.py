@@ -121,7 +121,7 @@ def test_writing_all_list_tags():
     assert expected == entries
 
 
-def test_file_implementation_write():
+def test_file_implementation_write(tmp_path):
     class CustomParser(rispy.RisParser):
         DEFAULT_IGNORE: ClassVar[list[str]] = ["JF", "ID", "KW"]
 
@@ -134,7 +134,7 @@ def test_file_implementation_write():
     with open(fn) as f:
         entries = rispy.load(f, implementation=CustomParser, list_tags=list_tags)
 
-    fn_write = DATA_DIR / "example_full_write.ris"
+    fn_write = tmp_path / "example_full_write.ris"
 
     with open(fn_write, "w") as f:
         rispy.dump(entries, f, implementation=CustomWriter, list_tags=list_tags)
@@ -208,3 +208,72 @@ def test_dump_path(tmp_path, ris_data):
 def test_bad_dump(ris_data):
     with pytest.raises(ValueError, match="File must be a file-like object or a Path object"):
         rispy.dump(ris_data, 123)  # type: ignore
+
+
+def test_string_in_list_fields():
+    # a string is one value, not a list of characters
+    refs = [{"authors": "Doe", "unknown_tag": {"JP": "CRISPR"}, "urls": "http://a.com"}]
+    expected = ["1.", "TY  - JOUR", "AU  - Doe", "JP  - CRISPR", "UR  - http://a.com", "ER  - "]
+    assert rispy.dumps(refs).splitlines() == expected
+    # `UR` is delimited if it isn't a list tag
+    assert rispy.dumps(refs, list_tags=["AU"]).splitlines() == expected
+
+
+def test_none_values():
+    refs = [
+        {
+            "type_of_reference": None,
+            "title": None,
+            "authors": None,
+            "keywords": ["a", None, "b"],
+            "unknown_tag": None,
+        }
+    ]
+    expected = ["1.", "TY  - JOUR", "KW  - a", "KW  - b", "ER  - "]
+    assert rispy.dumps(refs).splitlines() == expected
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n", "\r"])
+def test_tag_in_multiline_value(newline):
+    abstract = newline.join(["first", "ER  - ", "TY  - JOUR", "last"])
+    text = rispy.dumps([{"abstract": abstract, "title": "Title"}])
+
+    # `\r` is a line break when reading a file with universal newlines
+    entries = rispy.loads(text.replace("\r\n", "\n").replace("\r", "\n"))
+    assert entries == [
+        {"type_of_reference": "JOUR", "abstract": "first ER  - TY  - JOUR last", "title": "Title"}
+    ]
+
+
+def test_multiline_value_unchanged():
+    # line breaks are kept if they can't be mistaken for a tag
+    text = rispy.dumps([{"abstract": "first\n\nsecond - third"}])
+    assert "AB  - first\n\nsecond - third\n" in text
+
+
+def test_end_of_reference_not_written():
+    text = rispy.dumps([{"end_of_reference": "", "title": "Title"}])
+    assert text.splitlines() == ["1.", "TY  - JOUR", "TI  - Title", "ER  - "]
+
+
+def test_uppercase_mapping_name():
+    mapping = {**rispy.TAG_KEY_MAPPING, "DO": "DOI"}
+    refs = [{"type_of_reference": "JOUR", "DOI": "10.1/abc"}]
+    text = rispy.dumps(refs, mapping=mapping)
+    assert "DO  - 10.1/abc" in text
+    assert rispy.loads(text, mapping=mapping) == refs
+
+
+def test_base_writer_subclass():
+    # only define the required attributes
+    class CustomWriter(rispy.BaseWriter):
+        START_TAG = "TY"
+        PATTERN = "{tag}  - {value}"
+        DEFAULT_MAPPING = rispy.TAG_KEY_MAPPING
+        DEFAULT_LIST_TAGS = rispy.LIST_TYPE_TAGS
+
+        def set_header(self, count):
+            return ""
+
+    text = rispy.dumps([{"title": "Title"}], implementation=CustomWriter)
+    assert text.splitlines() == ["TY  - JOUR", "TI  - Title", "ER  - "]

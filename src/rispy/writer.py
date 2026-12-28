@@ -1,5 +1,6 @@
 """RIS Writer."""
 
+import re
 import warnings
 from abc import ABC, abstractmethod
 from pathlib import Path
@@ -9,6 +10,16 @@ from .config import DELIMITED_TAG_MAPPING, LIST_TYPE_TAGS, TAG_KEY_MAPPING
 from .utils import invert_dictionary
 
 __all__ = ["BaseWriter", "RisWriter", "dump", "dumps"]
+
+# a new line in a value which would be read as a tag, e.g. "ER  - "
+_TAG_IN_VALUE = re.compile(r"([\r\n])(?=..  -)")
+
+
+def _to_list(value) -> list:
+    """Return values to write; a string is one value, and `None` is not written."""
+    if isinstance(value, str):
+        return [value]
+    return [v for v in value if v is not None]
 
 
 class BaseWriter(ABC):
@@ -27,6 +38,8 @@ class BaseWriter(ABC):
                        `value` in curly brackets. Required.
         DEFAULT_MAPPING (list): Default mapping for this class. Required.
         DEFAULT_LIST_TAGS (list): Default list tags for this class. Required.
+        DEFAULT_DELIMITER_MAPPING (dict, optional): Default map of delimiters to
+                                                    tags. Defaults to {}.
         DEFAULT_REFERENCE_TYPE (str): Default reference type, used if a
                                       reference does not have a type.
         SEPARATOR (str, optional): String to separate the references in the
@@ -45,7 +58,7 @@ class BaseWriter(ABC):
     DEFAULT_IGNORE: ClassVar[list[str]] = []
     DEFAULT_MAPPING: dict
     DEFAULT_LIST_TAGS: list[str]
-    DEFAULT_DELIMITER_MAPPING: dict
+    DEFAULT_DELIMITER_MAPPING: ClassVar[dict] = {}
     DEFAULT_REFERENCE_TYPE: str = "JOUR"
     REFERENCE_TYPE_KEY: str = "type_of_reference"
     SEPARATOR: str | None = ""
@@ -89,12 +102,14 @@ class BaseWriter(ABC):
         self.enforce_list_tags = enforce_list_tags
 
     def _get_reference_type(self, ref):
-        if self.REFERENCE_TYPE_KEY in ref:
-            return ref[self.REFERENCE_TYPE_KEY]
-        return self.DEFAULT_REFERENCE_TYPE
+        reference_type = ref.get(self.REFERENCE_TYPE_KEY)
+        return self.DEFAULT_REFERENCE_TYPE if reference_type is None else reference_type
 
     def _format_line(self, tag, value=""):
         """Format a RIS line."""
+        if isinstance(value, str):
+            # indent, so that the text is read as a continuation line instead of a tag
+            value = _TAG_IN_VALUE.sub(r"\1 ", value)
         return self.PATTERN.format(tag=tag, value=value)
 
     def _format_reference(self, ref, count, n):
@@ -102,36 +117,35 @@ class BaseWriter(ABC):
             yield header
         yield self._format_line(self.START_TAG, self._get_reference_type(ref))
 
-        tags_to_skip = [self.START_TAG, *self.ignore]
+        tags_to_skip = [self.START_TAG, self.END_TAG, *self.ignore]
         if self.skip_unknown_tags:
             tags_to_skip.append(self.UNKNOWN_TAG)
 
         for label, value in ref.items():
             # not available
-            try:
-                tag = self._rev_mapping[label.lower()]
-            except KeyError:
+            tag = self._rev_mapping.get(label) or self._rev_mapping.get(label.lower())
+            if tag is None:
                 warnings.warn(UserWarning(f"label `{label}` not exported"), stacklevel=2)
                 continue
 
             # ignore
-            if tag in tags_to_skip:
+            if tag in tags_to_skip or value is None:
                 continue
 
             # list tag
             if tag in self.list_tags or (not self.enforce_list_tags and isinstance(value, list)):
-                for val_i in value:
+                for val_i in _to_list(value):
                     yield self._format_line(tag, val_i)
 
             # unknown tag(s), which are lists held in a defaultdict
             elif tag == self.UNKNOWN_TAG:
                 for unknown_tag in value.keys():
-                    for val_i in value[unknown_tag]:
+                    for val_i in _to_list(value[unknown_tag]):
                         yield self._format_line(unknown_tag, val_i)
 
             # write delimited tags
             elif tag in self.delimiter_map:
-                combined_val = self.delimiter_map[tag].join(value)
+                combined_val = self.delimiter_map[tag].join(_to_list(value))
                 yield self._format_line(tag, combined_val)
 
             # all non-list tags
