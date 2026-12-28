@@ -520,3 +520,19 @@ def test_multiline_delimited_non_list_tag():
     assert entries == [
         {"type_of_reference": "JOUR", "keywords": ["one", "two", "three", "four"]},
     ]
+
+
+def test_wok_blank_lines_ignored():
+    text = "PT J\n\nAU Doe, J\n\n   Roe, R\nTI Title\n\nER\n\nEF\n"
+    assert rispy.loads(text, implementation=rispy.WokParser) == [
+        {"publication_type": "J", "authors": ["Doe, J", "Roe, R"], "document_title": "Title"}
+    ]
+
+
+def test_unknown_tag_not_in_mapping():
+    text = "PT J\nXX foo\n   bar\nER\n"
+    entries = rispy.loads(text, implementation=rispy.WokParser)
+    assert entries == [{"publication_type": "J", "unknown_tag": {"XX": ["foo", "bar"]}}]
+
+    entries = rispy.loads(text, implementation=rispy.WokParser, skip_unknown_tags=True)
+    assert entries == [{"publication_type": "J"}]

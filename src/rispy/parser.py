@@ -48,6 +48,7 @@ class RisParser:
     START_TAG: str = "TY"
     END_TAG: str = "ER"
     UNKNOWN_TAG: str = "UK"
+    DEFAULT_UNKNOWN_NAME: ClassVar[str] = "unknown_tag"
     PATTERN: str
     DEFAULT_IGNORE: ClassVar[list[str]] = []
     DEFAULT_MAPPING: ClassVar[dict] = TAG_KEY_MAPPING
@@ -223,7 +224,7 @@ class RisParser:
                 return
 
             # handle unknown tag
-            name = self.mapping[self.UNKNOWN_TAG]
+            name = self.mapping.get(self.UNKNOWN_TAG, self.DEFAULT_UNKNOWN_NAME)
             if name not in record:
                 record[name] = defaultdict(list)
             record[name][tag].append(content)
@@ -266,7 +267,7 @@ class WokParser(RisParser):
         tuple
             Tuple containing the tag and the content of the tag.
         """
-        if line[0:2] == "  ":
+        if line[0:2] == "  " or not line.strip():
             return (None, line[3:].strip())
         else:
             return (line[0:2], line[3:].strip())
