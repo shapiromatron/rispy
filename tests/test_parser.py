@@ -550,3 +550,10 @@ def test_repeated_tag_continuation(enforce_list_tags, expected):
     text = "TY  - JOUR\nPB  - a\nPB  - b\ncontinued\nER  - \n"
     entries = rispy.loads(text, enforce_list_tags=enforce_list_tags)
     assert entries == [{"type_of_reference": "JOUR", "publisher": expected}]
+
+
+def test_parse_lines_list():
+    lines = ["TY  - JOUR", "TI  - Title", "ER  - "]
+    expected = [{"type_of_reference": "JOUR", "title": "Title"}]
+    assert rispy.RisParser().parse_lines(lines) == expected
+    assert rispy.RisParser().parse_lines([]) == []

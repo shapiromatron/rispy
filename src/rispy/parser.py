@@ -2,7 +2,7 @@
 
 import warnings
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import ClassVar, TextIO
 
@@ -102,7 +102,7 @@ class RisParser:
         self.enforce_list_tags = enforce_list_tags
         self.newline = newline if newline is not None else self.DEFAULT_NEWLINE
 
-    def _iter_till_start(self, lines) -> dict:
+    def _iter_till_start(self, lines: Iterator[str]) -> dict:
         while True:
             # a file read as `utf-8` instead of `utf-8-sig` may start with a BOM; see #78
             line = next(lines).removeprefix("\ufeff")
@@ -114,10 +114,11 @@ class RisParser:
         line_gen = (line for line in text.split(self.newline))
         return self.parse_lines(line_gen)
 
-    def parse_lines(self, lines: Iterator[str]) -> list[dict]:
+    def parse_lines(self, lines: Iterable[str]) -> list[dict]:
         """Parse RIS file line by line."""
 
         result = []
+        lines = iter(lines)
         last_tag: str | None = None
         is_added = True  # False if the last tag was dropped, along with its continuations
 
