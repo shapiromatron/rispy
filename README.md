@@ -248,24 +248,29 @@ examples.
 
 Custom parsers can inherit `RisParser` (the default parser). Various parameters and methods can be overridden when creating a new parser.
 
-Examples:
+To read lines in a different format, override `parse_line`. It returns the tag and the content of a line, or `None`
+instead of the tag if the line continues the previous one.
+
+For example, this parser reads files with an equals sign between the tag and the content, and ignores notes:
 
 ```python
-class WokParser(RisParser):
-    """Subclass of Base for reading Wok RIS files."""
+>>> import rispy
+>>> class EqualsParser(rispy.RisParser):
+...     """Read files with lines such as `TI=Title`."""
+...
+...     DEFAULT_IGNORE = ["N1"]
+...
+...     def parse_line(self, line):
+...         if line[2:3] == "=":
+...             return line[:2], line[3:].strip()
+...         return None, line.strip()
+>>> text = "TY=JOUR\nAU=Marx, Karl\nN1=A note\nTI=A long\n   title\nER="
+>>> rispy.loads(text, implementation=EqualsParser)
+[{'type_of_reference': 'JOUR', 'authors': ['Marx, Karl'], 'title': 'A long title'}]
 
-    START_TAG = "PT"
-    IGNORE = ["FN", "VR", "EF"]
-    PATTERN = r"^[A-Z][A-Z0-9] |^ER\s?|^EF\s?"
-    DEFAULT_MAPPING = WOK_TAG_KEY_MAPPING
-    DEFAULT_LIST_TAGS = WOK_LIST_TYPE_TAGS
-
-    def get_content(self, line):
-        return line[2:].strip()
-
-    def is_header(self, line):
-        return True
 ```
+
+`WokParser`, which reads Web of Science files, is another example.
 
 ### Writing
 

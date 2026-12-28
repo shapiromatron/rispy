@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* Restore `rispy.__version__`
+* Include the license file and SPDX license identifier in the package
+* Fix the custom parser example in the README
+* (dev) Run checks and tests before publishing to PyPI
 * (dev) Update CI and devtools to use uv
 * (dev) Update pytest and ruff tooling versions
 * (dev) Use just for dev tasks
