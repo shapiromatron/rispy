@@ -30,10 +30,10 @@ requires-python = ">=3.11"
 
 [dependency-groups]
 dev = [
-    "pytest ~=8.3.5",
-    "pytest-benchmark ~= 5.1.0",
-    "ruff ~= 0.11.10",
-    "coverage ~= 7.8.0",
+    "pytest~=9.1",
+    "pytest-benchmark~=5.3",
+    "pytest-cov~=7.1",
+    "ruff~=0.17",
 ]
 
 [build-system]

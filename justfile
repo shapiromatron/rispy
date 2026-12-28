@@ -11,26 +11,30 @@ install:
 
 # Check for formatting issues
 lint:
-	ruff format . --check
-	ruff check .
+	uv run ruff format . --check
+	uv run ruff check .
 
 # Fix formatting issues (where possible)
 format:
-	ruff format .
-	ruff check . --fix --show-fixes
+	uv run ruff format .
+	uv run ruff check . --fix --show-fixes
 
 # Run tests
-test:
-	pytest --benchmark-skip
+test *extra:
+	uv run pytest --benchmark-skip "$@"
 
 # Run benchmark tests
-bench:
-	pytest --benchmark-only
+bench *extra:
+	uv run pytest --benchmark-only "$@"
 
 # Generate test coverage report
-coverage:
-	coverage run -m pytest --benchmark-skip
-	coverage html
+coverage *extra:
+	uv run pytest --benchmark-skip --cov=rispy --cov-report html "$@"
+	@echo "Coverage HTML report written to ./htmlcov/index.html"
+
+[private]
+ci-coverage:
+    uv run pytest --benchmark-skip --cov=rispy --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"
 
 # Build wheel package
 build:
