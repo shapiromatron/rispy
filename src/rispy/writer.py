@@ -11,6 +11,13 @@ from .utils import invert_dictionary
 __all__ = ["BaseWriter", "RisWriter", "dump", "dumps"]
 
 
+def _to_list(value) -> list:
+    """Return values to write; a string is one value, and `None` is not written."""
+    if isinstance(value, str):
+        return [value]
+    return [v for v in value if v is not None]
+
+
 class BaseWriter(ABC):
     """Base writer class. Create a subclass to use.
 
@@ -89,9 +96,8 @@ class BaseWriter(ABC):
         self.enforce_list_tags = enforce_list_tags
 
     def _get_reference_type(self, ref):
-        if self.REFERENCE_TYPE_KEY in ref:
-            return ref[self.REFERENCE_TYPE_KEY]
-        return self.DEFAULT_REFERENCE_TYPE
+        reference_type = ref.get(self.REFERENCE_TYPE_KEY)
+        return self.DEFAULT_REFERENCE_TYPE if reference_type is None else reference_type
 
     def _format_line(self, tag, value=""):
         """Format a RIS line."""
@@ -115,23 +121,23 @@ class BaseWriter(ABC):
                 continue
 
             # ignore
-            if tag in tags_to_skip:
+            if tag in tags_to_skip or value is None:
                 continue
 
             # list tag
             if tag in self.list_tags or (not self.enforce_list_tags and isinstance(value, list)):
-                for val_i in value:
+                for val_i in _to_list(value):
                     yield self._format_line(tag, val_i)
 
             # unknown tag(s), which are lists held in a defaultdict
             elif tag == self.UNKNOWN_TAG:
                 for unknown_tag in value.keys():
-                    for val_i in value[unknown_tag]:
+                    for val_i in _to_list(value[unknown_tag]):
                         yield self._format_line(unknown_tag, val_i)
 
             # write delimited tags
             elif tag in self.delimiter_map:
-                combined_val = self.delimiter_map[tag].join(value)
+                combined_val = self.delimiter_map[tag].join(_to_list(value))
                 yield self._format_line(tag, combined_val)
 
             # all non-list tags

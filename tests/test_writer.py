@@ -208,3 +208,26 @@ def test_dump_path(tmp_path, ris_data):
 def test_bad_dump(ris_data):
     with pytest.raises(ValueError, match="File must be a file-like object or a Path object"):
         rispy.dump(ris_data, 123)  # type: ignore
+
+
+def test_string_in_list_fields():
+    # a string is one value, not a list of characters
+    refs = [{"authors": "Doe", "unknown_tag": {"JP": "CRISPR"}, "urls": "http://a.com"}]
+    expected = ["1.", "TY  - JOUR", "AU  - Doe", "JP  - CRISPR", "UR  - http://a.com", "ER  - "]
+    assert rispy.dumps(refs).splitlines() == expected
+    # `UR` is delimited if it isn't a list tag
+    assert rispy.dumps(refs, list_tags=["AU"]).splitlines() == expected
+
+
+def test_none_values():
+    refs = [
+        {
+            "type_of_reference": None,
+            "title": None,
+            "authors": None,
+            "keywords": ["a", None, "b"],
+            "unknown_tag": None,
+        }
+    ]
+    expected = ["1.", "TY  - JOUR", "KW  - a", "KW  - b", "ER  - "]
+    assert rispy.dumps(refs).splitlines() == expected

@@ -4,6 +4,8 @@
 
 * Fix blank lines handling within a record (#77, #82, #87; @perrette, @hydiso, @shapiromatron)
 * Fix missing first record when wrong encoding used to load file (#78; @behrica, @shapiromatron)
+* Fix writing a string in a list field; it is written as one value instead of one per character (@shapiromatron)
+* Fix writing `None`; the field is skipped (@shapiromatron)
 * (dev) Run checks and tests before publishing to PyPI (#86; @shapiromatron)
 * (dev) Update CI and devtools to use uv (#80; @shapiromatron)
 * (dev) Update pytest and ruff tooling versions (#80; @shapiromatron)
