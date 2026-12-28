@@ -121,7 +121,7 @@ def test_writing_all_list_tags():
     assert expected == entries
 
 
-def test_file_implementation_write():
+def test_file_implementation_write(tmp_path):
     class CustomParser(rispy.RisParser):
         DEFAULT_IGNORE: ClassVar[list[str]] = ["JF", "ID", "KW"]
 
@@ -134,7 +134,7 @@ def test_file_implementation_write():
     with open(fn) as f:
         entries = rispy.load(f, implementation=CustomParser, list_tags=list_tags)
 
-    fn_write = DATA_DIR / "example_full_write.ris"
+    fn_write = tmp_path / "example_full_write.ris"
 
     with open(fn_write, "w") as f:
         rispy.dump(entries, f, implementation=CustomWriter, list_tags=list_tags)
