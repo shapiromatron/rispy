@@ -103,7 +103,8 @@ class RisParser:
 
     def _iter_till_start(self, lines) -> dict:
         while True:
-            line = next(lines)
+            # a file read as `utf-8` instead of `utf-8-sig` may start with a BOM; see #78
+            line = next(lines).removeprefix("\ufeff")
             if line.startswith(self.START_TAG):
                 return {self.mapping[self.START_TAG]: self.parse_line(line)[1]}
 
