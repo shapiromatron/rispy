@@ -1,5 +1,6 @@
 from io import StringIO
 from pathlib import Path
+from textwrap import dedent
 
 import pytest
 
@@ -67,15 +68,85 @@ def test_loads(example_basic):
     assert example_basic == rispy.loads(ristext)
 
 
-@pytest.mark.parametrize(
-    "tag, key, expected", [("TI", "title", "Second"), ("KW", "keywords", ["Second"])]
-)
-@pytest.mark.parametrize("line", ["", "untagged text"])
-def test_continuations_do_not_cross_records(tag, key, expected, line):
-    text = f"TY  - JOUR\n{tag}  - First\nER  -\n\nTY  - JOUR\n{line}\n{tag}  - Second\nER  -"
-    entries = rispy.loads(text)
-    assert len(entries) == 2
-    assert entries[1] == {"type_of_reference": "JOUR", key: expected}
+def test_blank_line_after_start_tag():
+    text = dedent("""
+        TY  - JOUR
+
+        TI  - Title of first record
+        ER  -
+
+        TY  - JOUR
+
+        TI  - Title of second record
+        ER  -
+        """)
+    assert rispy.loads(text) == [
+        {"type_of_reference": "JOUR", "title": "Title of first record"},
+        {"type_of_reference": "JOUR", "title": "Title of second record"},
+    ]
+
+
+def test_blank_lines_within_record():
+    text = dedent("""
+        TY  - JOUR
+        TI  - Title
+
+        KW  - one
+
+        KW  - two
+        AB  - Abstract
+
+        continued abstract
+
+        ER  -
+        """)
+    assert rispy.loads(text) == [
+        {
+            "type_of_reference": "JOUR",
+            "title": "Title",
+            "keywords": ["one", "two"],
+            "abstract": "Abstract continued abstract",
+        }
+    ]
+
+
+def test_untagged_text_after_start_tag():
+    # there is no tag to continue, so the text is skipped with a warning
+    text = dedent("""
+        TY  - JOUR
+        KW  - first keyword
+        ER  -
+
+        TY  - JOUR
+        untagged text
+        KW  - second keyword
+        ER  -
+        """)
+    with pytest.warns(UserWarning, match="line `untagged text` skipped"):
+        entries = rispy.loads(text)
+    assert entries == [
+        {"type_of_reference": "JOUR", "keywords": ["first keyword"]},
+        {"type_of_reference": "JOUR", "keywords": ["second keyword"]},
+    ]
+
+
+def test_ignored_tag_continuations():
+    text = dedent("""
+        TY  - JOUR
+        TI  - Title
+        ZZ  - Ignored note
+        continued note
+        AB  - Abstract
+        continued abstract
+        ER  -
+    """)
+    assert rispy.loads(text, ignore=["ZZ"]) == [
+        {
+            "type_of_reference": "JOUR",
+            "title": "Title",
+            "abstract": "Abstract continued abstract",
+        }
+    ]
 
 
 def test_load_multiline_ris():

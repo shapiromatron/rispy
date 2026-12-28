@@ -1,5 +1,6 @@
 """RIS Parser."""
 
+import warnings
 from collections import defaultdict
 from collections.abc import Iterator
 from pathlib import Path
@@ -124,11 +125,17 @@ class RisParser:
                 tag, content = self.parse_line(next(lines))
 
                 if tag is None:
-                    if last_tag is not None:
+                    # skip blank lines and continuations of ignored tags
+                    if not content or last_tag in self.ignore:
+                        continue
+                    if last_tag is None:
+                        warnings.warn(f"line `{content}` skipped; no tag to continue", stacklevel=2)
+                    else:
                         self._add_tag(record, last_tag, content, extend_multiline=True)
                     continue
 
                 if tag in self.ignore:
+                    last_tag = tag
                     continue
 
                 if tag == self.END_TAG:

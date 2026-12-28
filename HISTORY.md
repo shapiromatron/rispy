@@ -2,15 +2,14 @@
 
 ## Unreleased
 
-* (dev) Run checks and tests before publishing to PyPI
-* (dev) Update CI and devtools to use uv
-* (dev) Update pytest and ruff tooling versions
-* (dev) Use just for dev tasks
-* (dev) Add type checking with ty
-* Add Python 3.14 support
-* Add Python 3.15 support
-* Remove Python 3.10 support (reached end of life)
-* Remove Python 3.9 support (reached end of life)
+* Fix blank lines handling within a record (#82, #77; @hydiso, @perrette)
+* (dev) Run checks and tests before publishing to PyPI (#86; @shapiromatron)
+* (dev) Update CI and devtools to use uv (#80; @shapiromatron)
+* (dev) Update pytest and ruff tooling versions (#80; @shapiromatron)
+* (dev) Use just for dev tasks (#79; @shapiromatron)
+* (dev) Add type checking with ty (#81; @shapiromatron)
+* (dev) Support Python 3.14 and 3.15 (#80; @shapiromatron)
+* (dev) Remove Python3.9 and 3.10 - reached end of life (#79; @shapiromatron)
 
 ## v0.10.0 (2025-05-23)
 
