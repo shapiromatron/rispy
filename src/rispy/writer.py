@@ -3,7 +3,7 @@
 import warnings
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import ClassVar, Optional, TextIO, Union
+from typing import ClassVar, TextIO
 
 from .config import DELIMITED_TAG_MAPPING, LIST_TYPE_TAGS, TAG_KEY_MAPPING
 from .utils import invert_dictionary
@@ -48,16 +48,16 @@ class BaseWriter(ABC):
     DEFAULT_DELIMITER_MAPPING: dict
     DEFAULT_REFERENCE_TYPE: str = "JOUR"
     REFERENCE_TYPE_KEY: str = "type_of_reference"
-    SEPARATOR: Optional[str] = ""
+    SEPARATOR: str | None = ""
     NEWLINE: str = "\n"
 
     def __init__(
         self,
         *,
-        mapping: Optional[dict] = None,
-        list_tags: Optional[list[str]] = None,
-        delimiter_tags_mapping: Optional[dict] = None,
-        ignore: Optional[list[str]] = None,
+        mapping: dict | None = None,
+        list_tags: list[str] | None = None,
+        delimiter_tags_mapping: dict | None = None,
+        ignore: list[str] | None = None,
         skip_unknown_tags: bool = False,
         enforce_list_tags: bool = True,
     ):
@@ -181,9 +181,9 @@ class RisWriter(BaseWriter):
 
 def dump(
     references: list[dict],
-    file: Union[TextIO, Path],
+    file: TextIO | Path,
     *,
-    encoding: Optional[str] = None,
+    encoding: str | None = None,
     implementation: type[BaseWriter] = RisWriter,
     **kw,
 ):

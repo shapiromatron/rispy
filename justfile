@@ -5,6 +5,10 @@ set dotenv-load
 list:
     @just --list --unsorted
 
+# Install packages
+install:
+	uv sync
+
 # Check for formatting issues
 lint:
 	ruff format . --check

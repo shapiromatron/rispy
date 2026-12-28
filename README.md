@@ -324,9 +324,7 @@ Then, run these commands:
 
 ```bash
 # setup environment
-uv venv --python=3.13
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-uv pip install -e ".[dev]"
+just install
 
 # list available tasks
 just
