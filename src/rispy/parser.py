@@ -1,6 +1,7 @@
 """RIS Parser."""
 
 from collections import defaultdict
+from collections.abc import Iterator
 from pathlib import Path
 from typing import ClassVar, TextIO
 
@@ -48,9 +49,9 @@ class RisParser:
     UNKNOWN_TAG: str = "UK"
     PATTERN: str
     DEFAULT_IGNORE: ClassVar[list[str]] = []
-    DEFAULT_MAPPING: dict = TAG_KEY_MAPPING
-    DEFAULT_LIST_TAGS: list[str] = LIST_TYPE_TAGS
-    DEFAULT_DELIMITER_MAPPING: dict = DELIMITED_TAG_MAPPING
+    DEFAULT_MAPPING: ClassVar[dict] = TAG_KEY_MAPPING
+    DEFAULT_LIST_TAGS: ClassVar[list[str]] = LIST_TYPE_TAGS
+    DEFAULT_DELIMITER_MAPPING: ClassVar[dict] = DELIMITED_TAG_MAPPING
     DEFAULT_NEWLINE: ClassVar[str] = "\n"
 
     def __init__(
@@ -110,11 +111,11 @@ class RisParser:
         line_gen = (line for line in text.split(self.newline))
         return self.parse_lines(line_gen)
 
-    def parse_lines(self, lines: TextIO | list[str]) -> list[dict]:
+    def parse_lines(self, lines: Iterator[str]) -> list[dict]:
         """Parse RIS file line by line."""
 
         result = []
-        last_tag = None
+        last_tag: str | None = None
 
         try:
             record = self._iter_till_start(lines)
@@ -203,7 +204,7 @@ class RisParser:
             record[name] = [must_exist, *value_list]
 
     def _add_tag(
-        self, record: dict, tag: str, content: str, extend_multiline: bool = False
+        self, record: dict, tag: str | None, content: str, extend_multiline: bool = False
     ) -> None:
         try:
             name = self.mapping[tag]
@@ -218,13 +219,14 @@ class RisParser:
             record[name][tag].append(content)
 
         else:
+            value: str | list[str] = content
             if delimiter := self.delimiter_map.get(tag):
-                content = [i.strip() for i in content.split(delimiter)]
+                value = [i.strip() for i in content.split(delimiter)]
 
             if tag in self.list_tags:
-                self._add_list_value(record, name, content)
+                self._add_list_value(record, name, value)
             else:
-                self._add_single_value(record, name, content, is_multi=extend_multiline)
+                self._add_single_value(record, name, value, is_multi=extend_multiline)
 
 
 class WokParser(RisParser):

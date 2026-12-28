@@ -327,8 +327,8 @@ just install
 # list available tasks
 just
 
-# check if code format changes are required
-just lint
+# check formatting, linting, and types
+just check
 
 # reformat code
 just format

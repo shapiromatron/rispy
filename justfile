@@ -9,10 +9,11 @@ list:
 install:
 	uv sync
 
-# Check for formatting issues
-lint:
+# Check for formatting, linting, and type issues
+check:
 	uv run ruff format . --check
 	uv run ruff check .
+	uv run ty check
 
 # Fix formatting issues (where possible)
 format:

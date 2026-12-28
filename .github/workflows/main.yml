@@ -48,7 +48,7 @@ jobs:
 
     - name: Install dependencies
       run: just install
-    - name: Check linting
-      run: just lint
+    - name: Check lint, types, formatting
+      run: just check
     - name: Test with pytest
       run: just ci-coverage
