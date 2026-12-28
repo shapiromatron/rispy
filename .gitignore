@@ -21,6 +21,7 @@
 /.project
 /.pydevproject
 build
+data
 htmlcov
 dist
 venv

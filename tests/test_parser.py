@@ -364,19 +364,31 @@ def test_starting_newline():
     assert len(entries) == 1
 
 
-def test_strip_bom():
-    expected = {
-        "type_of_reference": "JOUR",
-        "doi": "10.1186/s40981-020-0316-0",
-    }
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig"])
+def test_strip_bom(encoding):
+    """A starting BOM character is always removed regardless of UTF8 encoding.
+
+    Many versions of EndNote encode RIS files with a BOM character; users are (understandably)
+    unaware of which encoding to use; this checks ot make sure even if the default (utf8) encoding
+    is used, the BOM is stripped; otherwise the first reference in the RIS file may be lost.
+
+    See https://github.com/shapiromatron/rispy/issues/78.
+    """
 
     filepath = DATA_DIR / "example_bom.ris"
+    text = filepath.read_text(encoding=encoding)
 
-    # we properly decode the content of this file as UTF-8, but leave the BOM
-    with open(filepath, encoding="utf-8-sig") as f:
-        entries = rispy.load(f)
+    has_bom = encoding == "utf-8"  # `utf-8` keeps the BOM; `utf-8-sig` removes it
+    assert text.startswith("\ufeff") is has_bom
 
-    assert expected == entries[0]
+    expected = [
+        {
+            "type_of_reference": "JOUR",
+            "doi": "10.1186/s40981-020-0316-0",
+        }
+    ]
+    assert rispy.load(filepath, encoding=encoding) == expected
+    assert rispy.loads(text) == expected
 
 
 def test_wos_ris():
