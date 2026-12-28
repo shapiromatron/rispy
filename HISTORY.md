@@ -3,6 +3,8 @@
 ## Unreleased
 
 * (dev) Switch from poethepoet to just for task running
+* Remove Python 3.9 support (reached end of life)
+* Remove Python 3.10 support (reached end of life)
 
 ## v0.10.0 (2025-05-23)
 
