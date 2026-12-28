@@ -1,7 +1,8 @@
 """RIS Parser."""
 
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
+from itertools import chain
 from pathlib import Path
 from typing import ClassVar, TextIO
 
@@ -47,6 +48,7 @@ class RisParser:
     START_TAG: str = "TY"
     END_TAG: str = "ER"
     UNKNOWN_TAG: str = "UK"
+    DEFAULT_UNKNOWN_NAME: ClassVar[str] = "unknown_tag"
     PATTERN: str
     DEFAULT_IGNORE: ClassVar[list[str]] = []
     DEFAULT_MAPPING: ClassVar[dict] = TAG_KEY_MAPPING
@@ -100,7 +102,7 @@ class RisParser:
         self.enforce_list_tags = enforce_list_tags
         self.newline = newline if newline is not None else self.DEFAULT_NEWLINE
 
-    def _iter_till_start(self, lines) -> dict:
+    def _iter_till_start(self, lines: Iterator[str]) -> dict:
         while True:
             line = next(lines)
             if line.startswith(self.START_TAG):
@@ -111,33 +113,42 @@ class RisParser:
         line_gen = (line for line in text.split(self.newline))
         return self.parse_lines(line_gen)
 
-    def parse_lines(self, lines: Iterator[str]) -> list[dict]:
+    def parse_lines(self, lines: Iterable[str]) -> list[dict]:
         """Parse RIS file line by line."""
 
         result = []
+        lines = iter(lines)
+
+        # tag that untagged lines continue; None if there is nothing to continue
         last_tag: str | None = None
 
         try:
+            # a BOM remains if a file was decoded as `utf-8` instead of `utf-8-sig`
+            lines = chain([next(lines).removeprefix("\ufeff")], lines)
+
             record = self._iter_till_start(lines)
 
             while True:
                 tag, content = self.parse_line(next(lines))
 
                 if tag is None:
-                    self._add_tag(record, last_tag, content, extend_multiline=True)
+                    if content and last_tag is not None:
+                        self._add_tag(record, last_tag, content, extend_multiline=True)
                     continue
 
                 if tag in self.ignore:
+                    last_tag = None
                     continue
 
                 if tag == self.END_TAG:
                     result.append(record)
 
                     record = self._iter_till_start(lines)
+                    last_tag = None
                     continue
 
-                self._add_tag(record, tag, content)
-                last_tag = tag
+                is_added = self._add_tag(record, tag, content)
+                last_tag = tag if is_added else None
 
         except StopIteration:
             return result
@@ -172,25 +183,32 @@ class RisParser:
 
     def _add_single_value(
         self, record: dict, name: str, value: str | list[str], is_multi: bool = False
-    ) -> None:
+    ) -> bool:
         """Process a single line.
 
         This method is only run on tags where repeated tags are not expected.
         The output for a tag can be a list when a delimiter is specified,
         even if it is not a list tag.
+
+        Returns `False` if the value was dropped because the tag is repeated.
         """
         if not is_multi:
-            if self.enforce_list_tags or name not in record:
-                ignore_this_if_has_one = value
-                record.setdefault(name, ignore_this_if_has_one)
+            if name not in record:
+                record[name] = value
+            elif self.enforce_list_tags:
+                return False
             else:
                 self._add_list_value(record, name, value)
         else:
             value_must_exist_or_is_bug = record[name]
             if isinstance(value, list):
                 record[name].extend(value)
+            elif isinstance(value_must_exist_or_is_bug, list):
+                # a repeated tag was converted to a list; continue its last value
+                record[name][-1] = f"{record[name][-1]} {value}"
             else:
-                record[name] = " ".join((value_must_exist_or_is_bug, value))
+                record[name] = f"{value_must_exist_or_is_bug} {value}"
+        return True
 
     def _add_list_value(self, record: dict, name: str, value: str | list[str]) -> None:
         """Process tags with multiple values."""
@@ -204,19 +222,21 @@ class RisParser:
             record[name] = [must_exist, *value_list]
 
     def _add_tag(
-        self, record: dict, tag: str | None, content: str, extend_multiline: bool = False
-    ) -> None:
+        self, record: dict, tag: str, content: str, extend_multiline: bool = False
+    ) -> bool:
+        """Add content to a record; returns `False` if the content was dropped."""
         try:
             name = self.mapping[tag]
         except KeyError:
             if self.skip_unknown_tags:
-                return
+                return False
 
             # handle unknown tag
-            name = self.mapping[self.UNKNOWN_TAG]
+            name = self.mapping.get(self.UNKNOWN_TAG, self.DEFAULT_UNKNOWN_NAME)
             if name not in record:
                 record[name] = defaultdict(list)
             record[name][tag].append(content)
+            return True
 
         else:
             value: str | list[str] = content
@@ -225,8 +245,8 @@ class RisParser:
 
             if tag in self.list_tags:
                 self._add_list_value(record, name, value)
-            else:
-                self._add_single_value(record, name, value, is_multi=extend_multiline)
+                return True
+            return self._add_single_value(record, name, value, is_multi=extend_multiline)
 
 
 class WokParser(RisParser):
@@ -256,7 +276,7 @@ class WokParser(RisParser):
         tuple
             Tuple containing the tag and the content of the tag.
         """
-        if line[0:2] == "  ":
+        if line[0:2] == "  " or not line.strip():
             return (None, line[3:].strip())
         else:
             return (line[0:2], line[3:].strip())

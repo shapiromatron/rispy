@@ -426,3 +426,102 @@ def test_multiline_delimited_non_list_tag():
     assert entries == [
         {"type_of_reference": "JOUR", "keywords": ["one", "two", "three", "four"]},
     ]
+
+
+@pytest.mark.parametrize("blank", ["", "   ", "\r"])
+def test_blank_lines_ignored(blank):
+    # blank lines are ignored anywhere in a record
+    lines = [
+        *("TY  - JOUR", blank, "TI  - First", blank, "ER  - ", blank),
+        *("TY  - JOUR", blank, "TI  - Second", blank, "continued", "KW  - a", blank, "KW  - b"),
+        *(blank, "ZZ  - unknown", blank, "ER  - "),
+    ]
+    assert rispy.loads("\n".join(lines)) == [
+        {"type_of_reference": "JOUR", "title": "First"},
+        {
+            "type_of_reference": "JOUR",
+            "title": "Second continued",
+            "keywords": ["a", "b"],
+            "unknown_tag": {"ZZ": ["unknown"]},
+        },
+    ]
+
+
+@pytest.mark.parametrize("last_tag", ["TI  - First", "KW  - first", "ZZ  - first"])
+def test_untagged_line_after_start_tag(last_tag):
+    # an untagged line before the first tag can't continue a tag from the previous record
+    text = f"TY  - JOUR\n{last_tag}\nER  - \nTY  - JOUR\nuntagged\nTI  - Second\nER  - \n"
+    entries = rispy.loads(text)
+    assert len(entries) == 2
+    assert entries[1] == {"type_of_reference": "JOUR", "title": "Second"}
+
+
+def test_wok_blank_lines_ignored():
+    text = "PT J\n\nAU Doe, J\n\n   Roe, R\nTI Title\n\nER\n\nEF\n"
+    assert rispy.loads(text, implementation=rispy.WokParser) == [
+        {"publication_type": "J", "authors": ["Doe, J", "Roe, R"], "document_title": "Title"}
+    ]
+
+
+def test_bom_in_text():
+    # the BOM remains when decoding with utf-8 instead of utf-8-sig
+    filepath = DATA_DIR / "example_bom.ris"
+    text = filepath.read_text(encoding="utf-8")
+    assert text.startswith("\ufeff")
+
+    expected = rispy.load(filepath, encoding="utf-8-sig")
+    assert len(expected) == 1
+    assert rispy.load(filepath, encoding="utf-8") == expected
+    assert rispy.loads(text) == expected
+
+
+@pytest.mark.parametrize(
+    "leading, expected",
+    [
+        ("", {}),
+        ("TI  - Title\n", {"title": "Title"}),
+        ("AU  - Author\n", {"authors": ["Author"]}),
+    ],
+)
+def test_ignored_tag_continuation(leading, expected):
+    text = f"TY  - JOUR\n{leading}N1  - ignored\ncontinued\nAB  - Kept\nabstract\nER  - \n"
+    assert rispy.loads(text, ignore=["N1"]) == [
+        {"type_of_reference": "JOUR", **expected, "abstract": "Kept abstract"}
+    ]
+
+
+def test_ignored_wok_tag_continuation():
+    text = "PT J\nTI Title\nFN ignored\n   continued\nAB Abstract\nER\n"
+    assert rispy.loads(text, implementation=rispy.WokParser) == [
+        {"publication_type": "J", "document_title": "Title", "abstract": "Abstract"}
+    ]
+
+
+@pytest.mark.parametrize(
+    "enforce_list_tags, expected",
+    [
+        # the second value is dropped, along with its continuation
+        (True, "a"),
+        (False, ["a", "b continued"]),
+    ],
+)
+def test_repeated_tag_continuation(enforce_list_tags, expected):
+    text = "TY  - JOUR\nPB  - a\nPB  - b\ncontinued\nER  - \n"
+    entries = rispy.loads(text, enforce_list_tags=enforce_list_tags)
+    assert entries == [{"type_of_reference": "JOUR", "publisher": expected}]
+
+
+def test_unknown_tag_not_in_mapping():
+    text = "PT J\nXX foo\n   bar\nER\n"
+    entries = rispy.loads(text, implementation=rispy.WokParser)
+    assert entries == [{"publication_type": "J", "unknown_tag": {"XX": ["foo", "bar"]}}]
+
+    entries = rispy.loads(text, implementation=rispy.WokParser, skip_unknown_tags=True)
+    assert entries == [{"publication_type": "J"}]
+
+
+def test_parse_lines_list():
+    lines = ["TY  - JOUR", "TI  - Title", "ER  - "]
+    expected = [{"type_of_reference": "JOUR", "title": "Title"}]
+    assert rispy.RisParser().parse_lines(lines) == expected
+    assert rispy.RisParser().parse_lines([]) == []
