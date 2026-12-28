@@ -8,6 +8,8 @@
 * Fix writing `None`; the field is skipped (@shapiromatron)
 * Fix writing the `end_of_reference` key, which ended the record early (@shapiromatron)
 * Fix writing multiline text with lines that look like a tag, such as `ER  - ` (@shapiromatron)
+* Fix writing custom mapping names with uppercase characters (@shapiromatron)
+* Fix subclassing `BaseWriter` without a `DEFAULT_DELIMITER_MAPPING` (@shapiromatron)
 * (dev) Run checks and tests before publishing to PyPI (#86; @shapiromatron)
 * (dev) Update CI and devtools to use uv (#80; @shapiromatron)
 * (dev) Update pytest and ruff tooling versions (#80; @shapiromatron)

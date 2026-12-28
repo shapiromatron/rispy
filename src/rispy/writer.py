@@ -38,6 +38,8 @@ class BaseWriter(ABC):
                        `value` in curly brackets. Required.
         DEFAULT_MAPPING (list): Default mapping for this class. Required.
         DEFAULT_LIST_TAGS (list): Default list tags for this class. Required.
+        DEFAULT_DELIMITER_MAPPING (dict, optional): Default map of delimiters to
+                                                    tags. Defaults to {}.
         DEFAULT_REFERENCE_TYPE (str): Default reference type, used if a
                                       reference does not have a type.
         SEPARATOR (str, optional): String to separate the references in the
@@ -56,7 +58,7 @@ class BaseWriter(ABC):
     DEFAULT_IGNORE: ClassVar[list[str]] = []
     DEFAULT_MAPPING: dict
     DEFAULT_LIST_TAGS: list[str]
-    DEFAULT_DELIMITER_MAPPING: dict
+    DEFAULT_DELIMITER_MAPPING: ClassVar[dict] = {}
     DEFAULT_REFERENCE_TYPE: str = "JOUR"
     REFERENCE_TYPE_KEY: str = "type_of_reference"
     SEPARATOR: str | None = ""
@@ -121,9 +123,8 @@ class BaseWriter(ABC):
 
         for label, value in ref.items():
             # not available
-            try:
-                tag = self._rev_mapping[label.lower()]
-            except KeyError:
+            tag = self._rev_mapping.get(label) or self._rev_mapping.get(label.lower())
+            if tag is None:
                 warnings.warn(UserWarning(f"label `{label}` not exported"), stacklevel=2)
                 continue
 

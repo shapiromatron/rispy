@@ -254,3 +254,26 @@ def test_multiline_value_unchanged():
     # line breaks are kept if they can't be mistaken for a tag
     text = rispy.dumps([{"abstract": "first\n\nsecond - third"}])
     assert "AB  - first\n\nsecond - third\n" in text
+
+
+def test_uppercase_mapping_name():
+    mapping = {**rispy.TAG_KEY_MAPPING, "DO": "DOI"}
+    refs = [{"type_of_reference": "JOUR", "DOI": "10.1/abc"}]
+    text = rispy.dumps(refs, mapping=mapping)
+    assert "DO  - 10.1/abc" in text
+    assert rispy.loads(text, mapping=mapping) == refs
+
+
+def test_base_writer_subclass():
+    # only define the required attributes
+    class CustomWriter(rispy.BaseWriter):
+        START_TAG = "TY"
+        PATTERN = "{tag}  - {value}"
+        DEFAULT_MAPPING = rispy.TAG_KEY_MAPPING
+        DEFAULT_LIST_TAGS = rispy.LIST_TYPE_TAGS
+
+        def set_header(self, count):
+            return ""
+
+    text = rispy.dumps([{"title": "Title"}], implementation=CustomWriter)
+    assert text.splitlines() == ["TY  - JOUR", "TI  - Title", "ER  - "]
