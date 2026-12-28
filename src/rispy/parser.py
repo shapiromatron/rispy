@@ -124,7 +124,8 @@ class RisParser:
                 tag, content = self.parse_line(next(lines))
 
                 if tag is None:
-                    self._add_tag(record, last_tag, content, extend_multiline=True)
+                    if last_tag is not None:
+                        self._add_tag(record, last_tag, content, extend_multiline=True)
                     continue
 
                 if tag in self.ignore:
@@ -134,6 +135,7 @@ class RisParser:
                     result.append(record)
 
                     record = self._iter_till_start(lines)
+                    last_tag = None
                     continue
 
                 self._add_tag(record, tag, content)
