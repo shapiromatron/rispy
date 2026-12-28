@@ -9,7 +9,7 @@ A Python reader/writer of [RIS](https://en.wikipedia.org/wiki/RIS_(file_format))
 
 ## Usage
 
-To parse a RIS file into a list of dictionaries:
+To parse an RIS file into a list of dictionaries:
 
 ```python
 >>> import rispy
