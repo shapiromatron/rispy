@@ -414,3 +414,14 @@ def test_empty_tag():
     assert len(entries) == 1
     assert entries[0]["number"] == "9"
     assert entries[0]["start_page"] == ""
+
+
+def test_multiline_delimited_non_list_tag():
+    # continuation lines of a delimited tag extend the list, even if it isn't a list tag
+    text = "TY  - JOUR\nKW  - one; two\nthree; four\nER  - \n"
+
+    entries = rispy.loads(text, list_tags=[], delimiter_tags_mapping={"KW": ";"})
+
+    assert entries == [
+        {"type_of_reference": "JOUR", "keywords": ["one", "two", "three", "four"]},
+    ]

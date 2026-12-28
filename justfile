@@ -32,6 +32,11 @@ coverage *extra:
 	uv run pytest --benchmark-skip --cov=rispy --cov-report html "$@"
 	@echo "Coverage HTML report written to ./htmlcov/index.html"
 
+# Generate markdown coverage report with missing lines (for agents)
+coverage-agent *extra:
+	@uv run pytest -q --benchmark-skip --cov=rispy --cov-report= --cov-fail-under=0 "$@" >&2
+	@uv run coverage report --format=markdown --show-missing
+
 [private]
 ci-coverage:
     uv run pytest --benchmark-skip --cov=rispy --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"
