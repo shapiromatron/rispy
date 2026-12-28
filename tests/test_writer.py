@@ -1,4 +1,5 @@
 from copy import deepcopy
+from io import StringIO
 from pathlib import Path
 from typing import ClassVar
 
@@ -37,18 +38,17 @@ def test_dump_and_load():
     assert actual == export
 
 
-def test_dumps_multiple_unknown_tags_ris(tmp_path):
-    fp = tmp_path / "test_dump_unknown_tags.ris"
+def test_dumps_multiple_unknown_tags_ris():
+    fp = StringIO()
 
     results = [{"title": "my-title", "abstract": "my-abstract", "does_not_exists": "test"}]
 
     # check that we get a warning
     with pytest.warns(UserWarning, match="label `does_not_exists` not exported"):
-        with open(fp, "w") as f:
-            rispy.dump(results, f)
+        rispy.dump(results, fp)
 
     # check that we get everything back except missing key
-    text = Path(fp).read_text()
+    text = fp.getvalue()
     entries = rispy.loads(text)
     assert entries[0] == {
         "type_of_reference": "JOUR",
@@ -121,28 +121,21 @@ def test_writing_all_list_tags():
     assert expected == entries
 
 
-def test_file_implementation_write(tmp_path):
+def test_read_and_write():
     class CustomParser(rispy.RisParser):
         DEFAULT_IGNORE: ClassVar[list[str]] = ["JF", "ID", "KW"]
 
     class CustomWriter(rispy.RisWriter):
         DEFAULT_IGNORE: ClassVar[list[str]] = ["JF", "ID", "KW"]
 
-    list_tags = ["SN", "T1", "A1", "UR"]
+    list_tags = {"SN", "T1", "A1", "UR"}
 
     fn = DATA_DIR / "example_full.ris"
-    with open(fn) as f:
-        entries = rispy.load(f, implementation=CustomParser, list_tags=list_tags)
+    loaded = rispy.load(fn, implementation=CustomParser, list_tags=list_tags)
+    exported = rispy.dumps(loaded, implementation=CustomWriter, list_tags=list_tags)
+    reloaded = rispy.loads(exported, implementation=CustomParser, list_tags=list_tags)
 
-    fn_write = tmp_path / "example_full_write.ris"
-
-    with open(fn_write, "w") as f:
-        rispy.dump(entries, f, implementation=CustomWriter, list_tags=list_tags)
-
-    with open(fn_write) as f:
-        reload = rispy.load(f, implementation=CustomParser, list_tags=list_tags)
-
-    assert reload == entries
+    assert loaded == reloaded
 
 
 def test_write_single_unknown_tag(ris_data):
