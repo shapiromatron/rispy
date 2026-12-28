@@ -5,6 +5,7 @@
 * (dev) Update CI and devtools to use uv
 * (dev) Update pytest and ruff tooling versions
 * (dev) Use just for dev tasks
+* (dev) Add type checking with ty
 * Add Python 3.14 support
 * Add Python 3.15 support
 * Remove Python 3.10 support (reached end of life)
