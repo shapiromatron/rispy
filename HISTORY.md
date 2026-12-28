@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* (dev) Run checks and tests before publishing to PyPI
 * (dev) Update CI and devtools to use uv
 * (dev) Update pytest and ruff tooling versions
 * (dev) Use just for dev tasks

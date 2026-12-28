@@ -2,7 +2,8 @@
 name = "rispy"
 description = "A Python reader/writer of RIS reference files"
 version = "0.10.0"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Maik Derstappen", email = "md@derico.de" }
 ]
@@ -67,3 +68,4 @@ error-on-warning = true
 
 [tool.pytest.ini_options]
 addopts = "--doctest-glob='*.md'"
+doctest_optionflags = "NORMALIZE_WHITESPACE"
