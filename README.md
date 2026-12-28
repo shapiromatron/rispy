@@ -328,7 +328,7 @@ just install
 just
 
 # check formatting, linting, and types
-just lint
+just check
 
 # reformat code
 just format
