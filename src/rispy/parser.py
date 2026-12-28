@@ -51,7 +51,7 @@ class RisParser:
     PATTERN: str
     DEFAULT_IGNORE: ClassVar[list[str]] = []
     DEFAULT_MAPPING: ClassVar[dict] = TAG_KEY_MAPPING
-    DEFAULT_LIST_TAGS: ClassVar[list[str]] = LIST_TYPE_TAGS
+    DEFAULT_LIST_TAGS: ClassVar[set[str]] = LIST_TYPE_TAGS
     DEFAULT_DELIMITER_MAPPING: ClassVar[dict] = DELIMITED_TAG_MAPPING
     DEFAULT_NEWLINE: ClassVar[str] = "\n"
 

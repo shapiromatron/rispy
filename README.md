@@ -79,7 +79,7 @@ so these may need to be modified for specific export systems:
 ### Complete list of ListType tags
 
 ```python
->>> print(rispy.LIST_TYPE_TAGS)
+>>> print(sorted(rispy.LIST_TYPE_TAGS))
 ['A1', 'A2', 'A3', 'A4', 'AU', 'KW', 'N1', 'UR']
 
 ```

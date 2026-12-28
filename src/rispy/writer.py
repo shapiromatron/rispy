@@ -44,7 +44,7 @@ class BaseWriter(ABC):
     PATTERN: str
     DEFAULT_IGNORE: ClassVar[list[str]] = []
     DEFAULT_MAPPING: dict
-    DEFAULT_LIST_TAGS: list[str]
+    DEFAULT_LIST_TAGS: set[str]
     DEFAULT_DELIMITER_MAPPING: dict
     DEFAULT_REFERENCE_TYPE: str = "JOUR"
     REFERENCE_TYPE_KEY: str = "type_of_reference"
