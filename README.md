@@ -9,16 +9,18 @@ A Python reader/writer of [RIS](https://en.wikipedia.org/wiki/RIS_(file_format))
 
 ## Usage
 
-Parsing:
+To parse a RIS file into a list of dictionaries:
 
 ```python
 >>> import rispy
->>> filepath = 'tests/data/example_full.ris'
->>> with open(filepath, 'r') as bibliography_file:
-...     entries = rispy.load(bibliography_file)
-...     for entry in entries:
-...         print(entry['id'])
-...         print(entry['first_authors'])
+>>> from pathlib import Path
+
+>>> bibliography_file = Path('tests/data/example_full.ris')
+>>> entries = rispy.load(bibliography_file)
+
+>>> for entry in entries:
+...     print(entry['id'])
+...     print(entry['first_authors'])
 12345
 ['Marx, Karl', 'Lindgren, Astrid']
 12345
@@ -26,69 +28,41 @@ Parsing:
 
 ```
 
-A file path can also be used to read RIS files. If an encoding is not specified in ``load``, the default system encoding
-will be used.
+Similar to [json](https://docs.python.org/3/library/json.html) in the standard library, use `load` to load from a file object or `loads` to load from a string:
+
+To write a list of dictionaries to a RIS file:
 
 ```python
->>> from pathlib import Path
->>> import rispy
->>> p = Path('tests', 'data', 'example_utf_chars.ris')
->>> entries = rispy.load(p, encoding='utf-8-sig')
->>> for entry in entries:
-...     print(entry['authors'][0])
-Dobrokhotova, Yu E.
-
-```
-
-Writing:
-
-```python
->>> import rispy
 >>> entries = [
 ... {'type_of_reference': 'JOUR',
-...  'id': '42',
-...  'primary_title': 'The title of the reference',
-...  'first_authors': ['Marxus, Karlus', 'Lindgren, Astrid']
-...  },{
-... 'type_of_reference': 'JOUR',
-...  'id': '43',
-...  'primary_title': 'Reference 43',
-...  'abstract': 'Lorem ipsum'
+...    'id': '42',
+...    'primary_title': 'The title of the reference',
+...    'first_authors': ['Marxus, Karlus', 'Lindgren, Astrid']
+...  }, {
+...    'type_of_reference': 'JOUR',
+...    'id': '43',
+...    'primary_title': 'Reference 43',
+...    'abstract': 'Lorem ipsum'
 ...  }]
->>> filepath = 'export.ris'
->>> with open(filepath, 'w') as bibliography_file:
-...     rispy.dump(entries, bibliography_file)
+>>> ris_text = rispy.dumps(entries)
+>>> print(ris_text)
+1.
+TY  - JOUR
+ID  - 42
+T1  - The title of the reference
+A1  - Marxus, Karlus
+A1  - Lindgren, Astrid
+ER  -
+2.
+TY  - JOUR
+ID  - 43
+T1  - Reference 43
+AB  - Lorem ipsum
+ER  -
 
 ```
 
-## Example RIS entry
-
-```text
-   1.
-   TY  - JOUR
-   ID  - 12345
-   T1  - Title of reference
-   A1  - Marx, Karl
-   A1  - Lindgren, Astrid
-   A2  - Glattauer, Daniel
-   Y1  - 2014//
-   N2  - BACKGROUND: Lorem ipsum dolor sit amet, consectetuer adipiscing elit. Aenean commodo ligula eget dolor. Aenean massa. Cum sociis natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus.  RESULTS: Donec quam felis, ultricies nec, pellentesque eu, pretium quis, sem. Nulla consequat massa quis enim. CONCLUSIONS: Donec pede justo, fringilla vel, aliquet nec, vulputate eget, arcu. In enim justo, rhoncus ut, imperdiet a, venenatis vitae, justo. Nullam dictum felis eu pede mollis pretium.
-   KW  - Pippi
-   KW  - Nordwind
-   KW  - Piraten
-   JF  - Lorem
-   JA  - lorem
-   VL  - 9
-   IS  - 3
-   SP  - e0815
-   CY  - United States
-   PB  - Fun Factory
-   PB  - Fun Factory USA
-   SN  - 1932-6208
-   M1  - 1008150341
-   L2  - http://example.com
-   ER  -
-```
+Use `dump` to write to a file object, or `dumps` to write to a string.
 
 ## TAG_KEY_MAPPING
 
@@ -105,8 +79,7 @@ so these may need to be modified for specific export systems:
 ### Complete list of ListType tags
 
 ```python
->>> from rispy import LIST_TYPE_TAGS
->>> print(LIST_TYPE_TAGS)
+>>> print(rispy.LIST_TYPE_TAGS)
 ['A1', 'A2', 'A3', 'A4', 'AU', 'KW', 'N1', 'UR']
 
 ```
@@ -114,9 +87,8 @@ so these may need to be modified for specific export systems:
 ### Complete default mapping
 
 ```python
->>> from rispy import TAG_KEY_MAPPING
 >>> from pprint import pprint
->>> pprint(TAG_KEY_MAPPING)
+>>> pprint(rispy.TAG_KEY_MAPPING)
 {'A1': 'first_authors',
  'A2': 'secondary_authors',
  'A3': 'tertiary_authors',
@@ -191,15 +163,13 @@ The parser uses a `TAG_KEY_MAPPING`, which one can override by calling `rispy.lo
 
 ```python
 >>> from copy import deepcopy
->>> import rispy
->>> from pprint import pprint
 
->>> filepath = 'tests/data/example_full.ris'
+>>> bibliography_file = Path('tests/data/example_full.ris')
 >>> mapping = deepcopy(rispy.TAG_KEY_MAPPING)
->>> mapping["SP"] = "pages_this_is_my_fun"
->>> with open(filepath, 'r') as bibliography_file:
-...     entries = rispy.load(bibliography_file, mapping=mapping)
-...     pprint(sorted(entries[0].keys()))
+>>> mapping.update(SP="pages_RENAMED")
+>>> entries = rispy.load(bibliography_file, mapping=mapping)
+
+>>> pprint(sorted(entries[0].keys()))
 ['alternate_title2',
  'alternate_title3',
  'file_attachments2',
@@ -210,7 +180,7 @@ The parser uses a `TAG_KEY_MAPPING`, which one can override by calling `rispy.lo
  'note',
  'notes_abstract',
  'number',
- 'pages_this_is_my_fun',
+ 'pages_RENAMED',
  'place_published',
  'primary_title',
  'publication_year',
@@ -243,9 +213,6 @@ instead of the tag if the line continues the previous one.
 For example, this parser reads files with an equals sign between the tag and the content, and ignores notes:
 
 ```python
->>> import rispy
->>> from pprint import pprint
-
 >>> class EqualsParser(rispy.RisParser):
 ...     """Read files with lines such as `TI=Title`."""
 ...
@@ -280,15 +247,14 @@ Writing is very similar to parsing. A custom writer class can inherit `BaseWrite
 As an example, to add a numeric header for each reference:
 
 ```python
->>> import rispy
 >>> class CustomWriter(rispy.RisWriter):
 ...    START_TAG = "TY"
 ...    PATTERN = "{tag}  - {value}"
-...    DEFAULT_MAPPING = TAG_KEY_MAPPING
-...    DEFAULT_LIST_TAGS = LIST_TYPE_TAGS
+...    DEFAULT_MAPPING = rispy.TAG_KEY_MAPPING
+...    DEFAULT_LIST_TAGS = rispy.LIST_TYPE_TAGS
 ...
 ...    def set_header(self, count: int) -> str:
-...        return f"Reference #{count}."
+...        return f"CUSTOM #{count}."
 
 >>> refs = [{
 ...   'type_of_reference': 'JOUR',
@@ -297,7 +263,7 @@ As an example, to add a numeric header for each reference:
 ... }]
 
 >>> print(rispy.dumps(refs, implementation=CustomWriter))
-Reference #1.
+CUSTOM #1.
 TY  - JOUR
 AU  - Watson
 AU  - Crick
@@ -313,10 +279,11 @@ Other various utilities included in `rispy` are documented below.
 ### Reference type conversion
 
 A method is available to convert common RIS reference types into more readable terms. It takes a list of references and
-returns a copy of that list with modified reference types. The map for this conversion is located in ``config.py``.
+returns a copy of that list with modified reference types. The map for this conversion is located in `config.py`.
 
 ```python
 >>> from rispy.utils import convert_reference_types
+
 >>> refs = [{"type_of_reference": "JOUR"}]
 >>> print(convert_reference_types(refs))
 [{'type_of_reference': 'Journal'}]
