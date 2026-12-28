@@ -67,6 +67,17 @@ def test_loads(example_basic):
     assert example_basic == rispy.loads(ristext)
 
 
+@pytest.mark.parametrize(
+    "tag, key, expected", [("TI", "title", "Second"), ("KW", "keywords", ["Second"])]
+)
+@pytest.mark.parametrize("line", ["", "untagged text"])
+def test_continuations_do_not_cross_records(tag, key, expected, line):
+    text = f"TY  - JOUR\n{tag}  - First\nER  -\n\nTY  - JOUR\n{line}\n{tag}  - Second\nER  -"
+    entries = rispy.loads(text)
+    assert len(entries) == 2
+    assert entries[1] == {"type_of_reference": "JOUR", key: expected}
+
+
 def test_load_multiline_ris():
     filepath = DATA_DIR / "example_multiline.ris"
     expected = {
