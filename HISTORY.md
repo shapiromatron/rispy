@@ -10,6 +10,13 @@
 * Add Python 3.15 support
 * Remove Python 3.10 support (reached end of life)
 * Remove Python 3.9 support (reached end of life)
+* Fix parsing of blank lines in a record; they are now ignored (#77)
+* Fix missing first record when a file starts with a UTF-8 BOM (#78)
+* Fix continuation lines of ignored tags being added to the previous tag (@Ychris12138 #76)
+* Fix continuation lines of dropped repeated tags being added to the first value
+* Fix `TypeError` for continuation lines of repeated tags with `enforce_list_tags=False`
+* Fix `KeyError` for unknown tags with `WokParser`, or any mapping without a `UK` tag
+* `RisParser.parse_lines` accepts any iterable of strings, including lists
 
 ## v0.10.0 (2025-05-23)
 
