@@ -23,9 +23,9 @@ classifiers = [
 requires-python = ">=3.11"
 
 [project.urls]
-"Source" = "https://github.com/mrtango/rispy"
-"Changes" = "https://github.com/MrTango/rispy/blob/main/HISTORY.md"
-"Issue Tracker" = "https://github.com/MrTango/rispy/issues"
+"Source" = "https://github.com/shapiromatron/rispy"
+"Changes" = "https://github.com/shapiromatron/rispy/blob/main/HISTORY.md"
+"Issue Tracker" = "https://github.com/shapiromatron/rispy/issues"
 "Download" = "https://pypi.org/project/rispy/"
 
 [dependency-groups]
