@@ -224,27 +224,16 @@ The parser uses a `TAG_KEY_MAPPING`, which one can override by calling `rispy.lo
 
 List tags can be customized in the same way, by passing a list to the `list_tags` parameter.
 
-### Changing rispy behavior
-
-There are a few flags that can be passed to `rispy.load()` and `rispy.dump()` that change how `rispy` deals with tags.
-For example, setting `skip_unknown_tags` to `True` will cause `rispy` do not read or write tags not in the tag map. More
-can be found in the docstrings for each class. If more customization is necessary, a custom implementation can be
-created (see next section).
-
-## Using custom implementations
+## Custom implementations
 
 Not all RIS files follow the same formatting guidelines. There is an interface for creating custom implementations for
 reading and writing such files. An implementation contains the methods and parameters used to work with RIS files, and
 should be passed to `rispy.load()` or `rispy.dump()`.
 
-### Customizing implementations
-
 Creating a custom implementation involves creating a class that inherits a base class, and overriding the necessary
-variables and methods. One of the existing parsers can also be inherited. Inheriting an existing class is advantageous
-if only minor changes need to be made. The sections below document what is available to be overridden, along with a few
-examples.
+variables and methods.
 
-#### Parsing
+### A Custom Parser
 
 Custom parsers can inherit `RisParser` (the default parser). Various parameters and methods can be overridden when creating a new parser.
 
@@ -255,41 +244,66 @@ For example, this parser reads files with an equals sign between the tag and the
 
 ```python
 >>> import rispy
+>>> from pprint import pprint
+
 >>> class EqualsParser(rispy.RisParser):
 ...     """Read files with lines such as `TI=Title`."""
 ...
 ...     DEFAULT_IGNORE = ["N1"]
 ...
-...     def parse_line(self, line):
+...     def parse_line(self, line: str) -> tuple[str | None, str]:
 ...         if line[2:3] == "=":
 ...             return line[:2], line[3:].strip()
 ...         return None, line.strip()
->>> text = "TY=JOUR\nAU=Marx, Karl\nN1=A note\nTI=A long\n   title\nER="
->>> rispy.loads(text, implementation=EqualsParser)
-[{'type_of_reference': 'JOUR', 'authors': ['Marx, Karl'], 'title': 'A long title'}]
+
+>>> text = """\
+... TY=JOUR
+... AU=Watson
+... AU=Crick
+... N1=A note
+... TI=Molecular Structure of Nucleic Acids
+... ER=
+... """
+
+>>> pprint(rispy.loads(text, implementation=EqualsParser))
+[{'authors': ['Watson', 'Crick'],
+  'title': 'Molecular Structure of Nucleic Acids',
+  'type_of_reference': 'JOUR'}]
 
 ```
 
-`WokParser`, which reads Web of Science files, is another example.
-
-### Writing
+### A Custom Writer
 
 Writing is very similar to parsing. A custom writer class can inherit `BaseWriter` or one if its subclasses, such as
 `RisWriter`.
 
-Examples:
+As an example, to add a numeric header for each reference:
 
 ```python
-class RisWriter(BaseWriter):
-    """Subclass of BaseWriter for writing RIS files."""
+>>> import rispy
+>>> class CustomWriter(rispy.RisWriter):
+...    START_TAG = "TY"
+...    PATTERN = "{tag}  - {value}"
+...    DEFAULT_MAPPING = TAG_KEY_MAPPING
+...    DEFAULT_LIST_TAGS = LIST_TYPE_TAGS
+...
+...    def set_header(self, count: int) -> str:
+...        return f"Reference #{count}."
 
-    START_TAG = "TY"
-    PATTERN = "{tag}  - {value}"
-    DEFAULT_MAPPING = TAG_KEY_MAPPING
-    DEFAULT_LIST_TAGS = LIST_TYPE_TAGS
+>>> refs = [{
+...   'type_of_reference': 'JOUR',
+...   'authors': ['Watson', 'Crick'],
+...   'title': 'Molecular Structure of Nucleic Acids'
+... }]
 
-    def set_header(self, count):
-        return "{i}.".format(i=count)
+>>> print(rispy.dumps(refs, implementation=CustomWriter))
+Reference #1.
+TY  - JOUR
+AU  - Watson
+AU  - Crick
+TI  - Molecular Structure of Nucleic Acids
+ER  -
+
 ```
 
 ## Other functionality

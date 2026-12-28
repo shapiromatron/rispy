@@ -142,7 +142,7 @@ class RisParser:
         except StopIteration:
             return result
 
-    def parse_line(self, line: str) -> tuple[str, str] | tuple[None, str]:
+    def parse_line(self, line: str) -> tuple[str | None, str]:
         """Parse line of RIS file.
 
         This method parses a line between the start and end tag.

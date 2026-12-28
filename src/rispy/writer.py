@@ -145,8 +145,8 @@ class BaseWriter(ABC):
 
     def _yield_lines(self, references, extra_line=False):
         n = len(references)
-        for i, ref in enumerate(references):
-            yield from self._format_reference(ref, count=i + 1, n=n)
+        for i, ref in enumerate(references, start=1):
+            yield from self._format_reference(ref, count=i, n=n)
         if extra_line:
             yield ""
 

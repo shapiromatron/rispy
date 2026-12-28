@@ -68,3 +68,4 @@ error-on-warning = true
 
 [tool.pytest.ini_options]
 addopts = "--doctest-glob='*.md'"
+doctest_optionflags = "NORMALIZE_WHITESPACE"

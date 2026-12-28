@@ -7,7 +7,7 @@ on:
 
 jobs:
   pypi-publish:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       id-token: write
     steps:
@@ -22,6 +22,7 @@ jobs:
         cache-dependency-glob: "**/pyproject.toml"
     - name: Install just
       uses: extractions/setup-just@v4
+
     - name: Install dependencies
       run: just install
     - name: Check lint, types, formatting
