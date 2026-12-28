@@ -315,7 +315,12 @@ support. Software specializing in these formats includes:
 
 ## Developer instructions
 
-Install [uv](https://docs.astral.sh/uv/) and the [just](https://github.com/casey/just) task runner, and make them available on your path. Then:
+Requires:
+
+* [uv](https://docs.astral.sh/uv/)
+* [just](https://github.com/casey/just)
+
+Then, run these commands:
 
 ```bash
 # setup environment
@@ -338,8 +343,3 @@ just test
 # run benchmark tests
 just bench
 ```
-
-If you'd prefer not to use `uv`, that's fine too; this is a standard Python package so feel free to use your
-preferred workflow.
-
-Github Actions are currently enabled to run `lint` and `test` when submitting a pull-request.
