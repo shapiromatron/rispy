@@ -1,5 +1,6 @@
 """RIS Writer."""
 
+import re
 import warnings
 from abc import ABC, abstractmethod
 from pathlib import Path
@@ -9,6 +10,9 @@ from .config import DELIMITED_TAG_MAPPING, LIST_TYPE_TAGS, TAG_KEY_MAPPING
 from .utils import invert_dictionary
 
 __all__ = ["BaseWriter", "RisWriter", "dump", "dumps"]
+
+# a new line in a value which would be read as a tag, e.g. "ER  - "
+_TAG_IN_VALUE = re.compile(r"([\r\n])(?=..  -)")
 
 
 def _to_list(value) -> list:
@@ -101,6 +105,9 @@ class BaseWriter(ABC):
 
     def _format_line(self, tag, value=""):
         """Format a RIS line."""
+        if isinstance(value, str):
+            # indent, so that the text is read as a continuation line instead of a tag
+            value = _TAG_IN_VALUE.sub(r"\1 ", value)
         return self.PATTERN.format(tag=tag, value=value)
 
     def _format_reference(self, ref, count, n):

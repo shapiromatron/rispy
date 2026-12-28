@@ -236,3 +236,21 @@ def test_none_values():
 def test_end_of_reference_not_written():
     text = rispy.dumps([{"end_of_reference": "", "title": "Title"}])
     assert text.splitlines() == ["1.", "TY  - JOUR", "TI  - Title", "ER  - "]
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n", "\r"])
+def test_tag_in_multiline_value(newline):
+    abstract = newline.join(["first", "ER  - ", "TY  - JOUR", "last"])
+    text = rispy.dumps([{"abstract": abstract, "title": "Title"}])
+
+    # `\r` is a line break when reading a file with universal newlines
+    entries = rispy.loads(text.replace("\r\n", "\n").replace("\r", "\n"))
+    assert entries == [
+        {"type_of_reference": "JOUR", "abstract": "first ER  - TY  - JOUR last", "title": "Title"}
+    ]
+
+
+def test_multiline_value_unchanged():
+    # line breaks are kept if they can't be mistaken for a tag
+    text = rispy.dumps([{"abstract": "first\n\nsecond - third"}])
+    assert "AB  - first\n\nsecond - third\n" in text
