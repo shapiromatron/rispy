@@ -38,6 +38,23 @@ def test_dump_and_load():
     assert actual == export
 
 
+@pytest.mark.parametrize("label", ["kind", "referenceType"])
+@pytest.mark.filterwarnings("error")
+def test_reference_type_roundtrip_with_custom_mapping(label):
+    mapping = {**rispy.TAG_KEY_MAPPING, "TY": label}
+    entries = rispy.loads(
+        "TY  - BOOK\nTI  - One\nER  -\nTY  - THES\nTI  - Two\nER  -\n", mapping=mapping
+    )
+
+    output = rispy.dumps(entries, mapping=mapping)
+    assert rispy.loads(output, mapping=mapping) == entries
+
+
+def test_default_reference_type_with_custom_mapping():
+    output = rispy.dumps([{"title": "One"}], mapping={"TY": "kind", "TI": "title"})
+    assert rispy.loads(output) == [{"type_of_reference": "JOUR", "title": "One"}]
+
+
 def test_dumps_multiple_unknown_tags_ris():
     fp = StringIO()
 
