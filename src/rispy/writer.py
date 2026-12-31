@@ -91,7 +91,8 @@ class BaseWriter(ABC):
     def _get_reference_type(self, ref):
         if self.REFERENCE_TYPE_KEY in ref:
             return ref[self.REFERENCE_TYPE_KEY]
-        return self.DEFAULT_REFERENCE_TYPE
+        # The parser stores the type under the mapped start tag.
+        return ref.get(self.mapping.get(self.START_TAG), self.DEFAULT_REFERENCE_TYPE)
 
     def _format_line(self, tag, value=""):
         """Format a RIS line."""
@@ -106,7 +107,11 @@ class BaseWriter(ABC):
         if self.skip_unknown_tags:
             tags_to_skip.append(self.UNKNOWN_TAG)
 
+        type_label = self.mapping.get(self.START_TAG)
         for label, value in ref.items():
+            if label == type_label:
+                continue  # already written as the start tag
+
             # not available
             try:
                 tag = self._rev_mapping[label.lower()]
